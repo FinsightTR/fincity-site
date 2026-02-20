@@ -17,9 +17,9 @@ export default function LoginForm() {
   const [user, setUser] = useState<User | null>(null);
 
   const rawNext = searchParams?.get("next") || "";
-  const nextPath = rawNext.startsWith("/") ? rawNext : "/panel"; // ✅ varsayılan panel
+  const nextPath = rawNext.startsWith("/") ? rawNext : "/panel";
 
-  // Oturum zaten varsa login'de bekletme
+  // Oturum varsa login'de bekletme
   useEffect(() => {
     (async () => {
       const { data } = await supabase.auth.getSession();
@@ -27,7 +27,7 @@ export default function LoginForm() {
     })();
   }, [supabase, router, nextPath]);
 
-  // Hoş geldin satırı için
+  // Hoş geldin metni için kullanıcıyı izle
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) =>
@@ -43,10 +43,12 @@ export default function LoginForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErr(null);
+
     if (!email || !password) {
       setErr("Lütfen e-posta ve şifrenizi girin.");
       return;
     }
+
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -107,7 +109,12 @@ export default function LoginForm() {
           />
         </label>
 
-        <button type="submit" disabled={loading} className="w-full bg-blue-600 text-white rounded p-2 disabled:opacity-60" aria-busy={loading}>
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-blue-600 text-white rounded p-2 disabled:opacity-60"
+          aria-busy={loading}
+        >
           {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
         </button>
       </form>

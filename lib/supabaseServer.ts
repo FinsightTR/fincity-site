@@ -2,6 +2,10 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 
+/**
+ * Server tarafında Supabase client. Cookie YAZMAZ (no-op).
+ * Route handler içinde cookie yazacaksan yanıt nesnesi üzerinden setAll kullan.
+ */
 export async function getSupabaseServer() {
   const store = await cookies();
   return createServerClient(
@@ -13,8 +17,7 @@ export async function getSupabaseServer() {
           return store.getAll();
         },
         setAll() {
-          // Route/page handler dışında yanıt nesnesi yok → no-op
-          // (Cookie yazımı gereken yerlerde handler içinde yukarıdaki route.ts yaklaşımı kullanılmalı)
+          // no-op: sayfa/route handler dışında yanıt nesnesi yok
         },
       },
     }

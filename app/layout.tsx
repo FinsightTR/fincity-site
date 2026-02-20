@@ -3,7 +3,8 @@ import "./globals.css";
 import type { Metadata } from "next";
 import React from "react";
 import Navbar from "@/app/components/Navbar";
-import Footer from "@/app/components/Footer";
+import Footer from "@/app/components/Footer"; // ✅ doğru (bu dosya yoluyla uyumlu)
+
 
 export const metadata: Metadata = {
   title: "Fincity",
