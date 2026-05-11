@@ -13,7 +13,7 @@ export default async function DashboardPage() {
     {
       cookies: {
         getAll: () => cookieStore.getAll().map(c => ({ name: c.name, value: c.value })),
-        setAll: (cookiesToSet) => {
+        setAll: () => {
           // Next.js 15'te burada gerçek set işlemi yapmıyoruz (redirect/güncelleme yok).
           // Oturum cookie'leri Supabase tarafından yönetiliyor.
         },
@@ -23,9 +23,11 @@ export default async function DashboardPage() {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  const meta = (user?.user_metadata ?? {}) as Record<string, any>;
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const fullName =
-    meta.full_name || meta.name || meta.display_name || (user?.email?.split("@")[0] ?? "Kullanıcı");
+    [meta.full_name, meta.name, meta.display_name].find(
+      (value): value is string => typeof value === "string" && value.length > 0
+    ) || (user?.email?.split("@")[0] ?? "Kullanıcı");
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">

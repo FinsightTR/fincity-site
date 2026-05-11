@@ -55,8 +55,9 @@ function PanelInner() {
 
   if (loading) return <div className="py-16 text-center">Yükleniyor…</div>;
 
+  const metadata = user?.user_metadata as { full_name?: string } | undefined;
   const fullName =
-    (user?.user_metadata as any)?.full_name ||
+    metadata?.full_name ||
     (user?.email ? user.email.split('@')[0] : '');
 
   return (
