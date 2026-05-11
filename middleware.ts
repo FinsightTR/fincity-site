@@ -44,11 +44,27 @@ export async function middleware(req: NextRequest) {
 
   // 2) Varsayılan response
   const res = NextResponse.next();
+  const path = req.nextUrl.pathname;
+  const isPortal = path === "/portal" || path.startsWith("/portal/");
+  const isAdminProtected = path.startsWith("/erp") || path.startsWith("/mukellef");
+  const isProtected = isPortal || isAdminProtected;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    if (isProtected) {
+      const url = new URL("/login", req.url);
+      url.searchParams.set("next", path + req.nextUrl.search);
+      return NextResponse.redirect(url);
+    }
+
+    return res;
+  }
 
   // 3) Supabase server client (cookie bridge)
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseAnonKey,
     {
       cookies: {
         getAll: () => req.cookies.getAll(),
@@ -65,15 +81,18 @@ export async function middleware(req: NextRequest) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const path = req.nextUrl.pathname;
-
-  // 4) Oturum varken /login'e gelirse → /panel
+  // 4) Oturum varken /login'e gelirse → güvenli next path veya /panel
   if (path === "/login" && session) {
-    return NextResponse.redirect(new URL("/panel", req.url));
+    const rawNext = req.nextUrl.searchParams.get("next");
+    const nextPath =
+      rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+        ? rawNext
+        : "/panel";
+
+    return NextResponse.redirect(new URL(nextPath, req.url));
   }
 
-  // 5) /erp ve /mukellef: login şart
-  const isProtected = path.startsWith("/erp") || path.startsWith("/mukellef");
+  // 5) /portal, /erp ve /mukellef: login şart
   if (isProtected && !session) {
     const url = new URL("/login", req.url);
     url.searchParams.set("next", path + req.nextUrl.search);
@@ -81,7 +100,7 @@ export async function middleware(req: NextRequest) {
   }
 
   // 6) /erp ve /mukellef: admin şartı
-  if (isProtected && session) {
+  if (isAdminProtected && session) {
     const { data: u } = await supabase.auth.getUser();
     const role = (u.user?.user_metadata?.role ?? "user") as
       | "admin"

@@ -2,14 +2,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { User } from '@supabase/supabase-js';
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const supabase = useMemo(() => createClientComponentClient(), []);
 
   const [user, setUser] = useState<User | null>(null);
@@ -29,6 +28,8 @@ export default function Navbar() {
     await supabase.auth.signOut();
     window.location.assign('/'); // <-- kritik değişiklik
   };
+
+  const metadata = user?.user_metadata as { full_name?: string } | undefined;
 
   const navLink = (href: string, label: string) => {
     const active = pathname?.startsWith(href)
@@ -70,7 +71,7 @@ export default function Navbar() {
           ) : (
             <>
               <span className="hidden md:inline text-sm text-gray-700">
-                {(user.user_metadata as any)?.full_name ?? user.email}
+                {metadata?.full_name ?? user.email}
               </span>
               <button
                 onClick={onLogout}
